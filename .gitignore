@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment (never commit this)
+.venv/
+venv/
+
+# Secrets (never commit real passwords / keys)
+.env
+
+# Local SQLite fallback database
+*.db
+
+# Uploaded product images
+uploads/*
+!uploads/.gitkeep
+
+# Tests / tools
+.pytest_cache/

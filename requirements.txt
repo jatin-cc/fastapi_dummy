@@ -1,0 +1,23 @@
+# Web framework + server (Express + app.listen equivalent)
+fastapi
+uvicorn[standard]
+
+# Database: SQLAlchemy ORM (Sequelize/Prisma equivalent)
+# PyMySQL is the MySQL driver SQLAlchemy uses to talk to MySQL.
+SQLAlchemy>=2.0
+PyMySQL
+
+# Validation (Joi/Zod equivalent). [email] adds EmailStr support.
+pydantic[email]>=2.0
+
+# Auth: JWT tokens (jsonwebtoken equivalent) + password hashing (bcrypt equivalent)
+PyJWT
+pwdlib[argon2]
+
+# File uploads (multer equivalent) + .env loading (dotenv equivalent)
+python-multipart
+python-dotenv
+
+# Testing (Jest + Supertest equivalent)
+pytest
+httpx

@@ -326,5 +326,3 @@ stock decrease, admin status update, cancel restock. **33 tests.**
 **Suggested next steps after this project:** Alembic migrations,
 refresh tokens, password reset, Decimal money fields, Docker,
 deploying with `uvicorn` behind a reverse proxy.
-#   f a s t a p i _ d u m m y  
- 

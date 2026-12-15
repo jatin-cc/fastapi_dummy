@@ -22,22 +22,88 @@ MySQL example for .env:
 """
 
 import os
+from urllib.parse import quote
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 # Load variables from the .env file into os.environ (like dotenv in Node).
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./ecommerce.db")
 
-# SQLite needs this extra argument because FastAPI uses multiple threads.
-# MySQL does not need it, so we only add it for SQLite.
-connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+def _normalize_database_url(raw_url: str) -> str:
+    """
+    Normalize DATABASE_URL for SQLAlchemy + Supabase/PostgreSQL compatibility:
+    - Upgrades `postgres://` or `postgresql://` to `postgresql+psycopg://`.
+    - Percent-encodes unescaped `@` (and other special chars) in the password
+      when the authority section has multiple `@` signs.
+    - Adds `sslmode=require` for Supabase hosts when not already specified.
+    """
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+psycopg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+
+    if "://" in url and not url.startswith("sqlite"):
+        scheme, rest = url.split("://", 1)
+        path_idx = rest.find("/")
+        authority = rest if path_idx == -1 else rest[:path_idx]
+        suffix = "" if path_idx == -1 else rest[path_idx:]
+
+        if authority.count("@") > 1:
+            userinfo, hostinfo = authority.rsplit("@", 1)
+            if ":" in userinfo:
+                user, password = userinfo.split(":", 1)
+                if "%" not in password:
+                    password = quote(password, safe="")
+                authority = f"{user}:{password}@{hostinfo}"
+            url = f"{scheme}://{authority}{suffix}"
+
+        if ("supabase.com" in authority or "supabase.co" in authority) and "sslmode=" not in url:
+            sep = "&" if "?" in url else "?"
+            url = f"{url}{sep}sslmode=require"
+
+    return url
+
+
+def _build_connect_args(url: str) -> dict:
+    """Return dialect-specific connection arguments."""
+    if url.startswith("sqlite"):
+        return {"check_same_thread": False}
+    # Supabase Transaction Pooler (PgBouncer on port 6543) does not support
+    # psycopg3 server-side prepared statements.
+    if url.startswith("postgresql+psycopg") and (":6543/" in url or "pooler.supabase.com" in url):
+        return {"prepare_threshold": None}
+    return {}
+
+
+RAW_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./ecommerce.db")
+DATABASE_URL = _normalize_database_url(RAW_DATABASE_URL)
+connect_args = _build_connect_args(DATABASE_URL)
 
 # Engine = the connection pool to the database. Created once, reused.
 engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+
+
+def verify_db_connection() -> None:
+    """
+    Test the database connection at startup / seed time and print a clear
+    status message (or a readable error if .env / network / auth fails).
+    """
+    safe_url = engine.url.render_as_string(hide_password=True)
+    source = ".env DATABASE_URL" if os.getenv("DATABASE_URL") else "default SQLite fallback"
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        print(f"[DB] Connected successfully using {source}: {safe_url}")
+    except SQLAlchemyError as exc:
+        orig = getattr(exc, "orig", exc)
+        print(f"[DB ERROR] Connection failed using {source}: {safe_url}")
+        print(f"[DB ERROR] Reason: {orig}")
+        raise SystemExit(1) from exc
 
 # SessionLocal = a factory that creates one database session per request.
 # A session is like one "conversation" with the database:

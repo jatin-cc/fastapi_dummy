@@ -13,9 +13,10 @@ Demo logins (change/delete before any real deployment):
 from sqlalchemy import select
 
 from app.auth import hash_password
-from app.database import Base, SessionLocal, engine
+from app.database import Base, SessionLocal, engine, verify_db_connection
 from app.models import Category, Product, User, UserRole
 
+verify_db_connection()
 Base.metadata.create_all(bind=engine)
 
 

@@ -3,9 +3,10 @@ fastapi
 uvicorn[standard]
 
 # Database: SQLAlchemy ORM (Sequelize/Prisma equivalent)
-# PyMySQL is the MySQL driver SQLAlchemy uses to talk to MySQL.
+# PyMySQL is for MySQL; psycopg[binary] is for PostgreSQL / Supabase.
 SQLAlchemy>=2.0
 PyMySQL
+psycopg[binary]
 
 # Validation (Joi/Zod equivalent). [email] adds EmailStr support.
 pydantic[email]>=2.0

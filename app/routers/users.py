@@ -71,6 +71,7 @@ def register(payload: UserRegister, db: Session = Depends(get_db)) -> User:
         hashed_password=hash_password(payload.password),
         role=UserRole.CUSTOMER,  # never trust a role sent by the client
     )
+    
     db.add(user)  # stage the insert
     db.commit()  # actually save it
     db.refresh(user)  # reload so id / created_at are filled in

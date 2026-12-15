@@ -36,7 +36,7 @@ No payment gateway — intentionally simple, learning-first, no over-engineering
 | Python 3.12+ | Language | JavaScript / Node.js |
 | FastAPI | Web framework | Express.js |
 | Uvicorn | ASGI server | `app.listen()` / nodemon |
-| MySQL (or SQLite fallback) | Database | MySQL |
+| PostgreSQL (Supabase) / MySQL / SQLite | Database | PostgreSQL / MySQL |
 | SQLAlchemy 2.0 (sync) | ORM | Sequelize / Prisma |
 | Pydantic v2 | Validation + schemas | Joi / Zod |
 | PyJWT | JWT tokens | jsonwebtoken |
@@ -88,9 +88,10 @@ Install Python 3.12+ from https://www.python.org/downloads/
 ## 6. Virtual Environment Setup
 
 ```bash
-cd fastapi-ecommerce
-python -m venv .venv            # create once (python3 on macOS/Linux)
-.venv\Scripts\activate          # Windows
+cd fastapi
+python -m venv .venv            # create once (use Python 3.10+, e.g. py -3.14 -m venv .venv)
+.venv\Scripts\activate.bat      # Windows Command Prompt (cmd)
+.venv\Scripts\Activate.ps1      # Windows PowerShell
 source .venv/bin/activate       # macOS / Linux
 ```
 
@@ -102,18 +103,23 @@ Active venv shows `(.venv)` in your terminal. Like `node_modules`, never commit 
 pip install -r requirements.txt
 ```
 
-## 8. MySQL Database Setup
+## 8. Database Setup (Supabase / PostgreSQL / MySQL / SQLite)
 
+**Option A — Supabase (PostgreSQL, recommended):**
+Copy your **Session / Transaction Pooler** connection string from Supabase
+(Project Settings → Database → Connect) and put it in `.env` as `DATABASE_URL`.
+
+**Option B — Local MySQL:**
 ```sql
 CREATE DATABASE fastapi_ecommerce;
 ```
 
+**Option C — No DB setup yet (SQLite fallback):**
+Skip `DATABASE_URL` in `.env` and the app uses a local SQLite file (`ecommerce.db`)
+automatically — no code change needed.
+
 Tables are created automatically on first run (`Base.metadata.create_all`).
 Real projects use migrations (Alembic) — noted as a next step, skipped for learning simplicity.
-
-**No MySQL yet?** Skip `.env` and the app uses a local SQLite file
-(`ecommerce.db`) so you can learn immediately, then switch to MySQL anytime
-by setting `DATABASE_URL` — no code change needed.
 
 ## 9. Environment Variables
 
@@ -122,7 +128,12 @@ cp .env.example .env     # copy .env.example .env on Windows
 ```
 
 ```env
-DATABASE_URL=mysql+pymysql://root:your_password@localhost:3306/fastapi_ecommerce
+# Supabase (PostgreSQL) example:
+DATABASE_URL=postgresql://postgres.<project-ref>:YOUR_PASSWORD@aws-0-ap-southeast-2.pooler.supabase.com:6543/postgres
+
+# Or MySQL example:
+# DATABASE_URL=mysql+pymysql://root:your_password@localhost:3306/fastapi_ecommerce
+
 SECRET_KEY=change-this-to-a-long-random-secret
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
@@ -132,10 +143,18 @@ Generate a secret: `python -c "import secrets; print(secrets.token_hex(32))"`
 
 ## 10. Database Connection Setup
 
-`app/database.py` reads `DATABASE_URL`, creates the SQLAlchemy **engine**
-(connection pool), `SessionLocal` (one session per request), and the
+`app/database.py` reads `DATABASE_URL` from `.env`, creates the SQLAlchemy
+**engine** (connection pool), `SessionLocal` (one session per request), and the
 `get_db` dependency that yields a session and always closes it.
-URL format: `mysql+pymysql://USER:PASSWORD@HOST:PORT/DATABASE`.
+
+Built-in Supabase & `.env` compatibility helpers in `app/database.py`:
+- `_normalize_database_url()`: upgrades `postgres://` / `postgresql://` to
+  `postgresql+psycopg://`, safely URL-encodes special characters (like `@`) in
+  passwords, and adds `sslmode=require` for Supabase hosts.
+- `_build_connect_args()`: sets `prepare_threshold=None` for Supabase
+  Transaction Pooler (`:6543` / `pooler.supabase.com`) so `psycopg` works with PgBouncer.
+- `verify_db_connection()`: runs `SELECT 1` on startup and in `seed.py`, printing
+  `[DB] Connected successfully using .env DATABASE_URL: ...` (or a clear `[DB ERROR]` message).
 
 ## 11. How to Run the Application
 
@@ -298,6 +317,9 @@ stock decrease, admin status update, cancel restock. **33 tests.**
 | `401 Not authenticated` | Missing/invalid Bearer token | Login, send `Authorization: Bearer <token>` |
 | `403 Admin access required` | Customer token on admin API | Login as admin |
 | `422 Validation failed` | Bad body/query types or values | Read `errors` list in response |
+| `TypeError: unsupported operand type(s) for \|` | Python < 3.10 used in `.venv` | Recreate `.venv` with Python 3.10+ (`py -3.14 -m venv .venv`) |
+| `ModuleNotFoundError: No module named 'psycopg'` | PostgreSQL driver missing | Install `psycopg[binary]` (`pip install -r requirements.txt`) |
+| `[DB ERROR] failed to resolve host` | Unencoded `@` in DB password or wrong host | Handled automatically by `_normalize_database_url()`, or check `.env` host |
 | MySQL `Access denied` / `Unknown database` | Wrong `.env` / DB not created | Check `DATABASE_URL`, run `CREATE DATABASE ...` |
 | Upload `400 Only jpg...` | Wrong file type or >2 MB | Use jpg/png/webp/gif under 2 MB |
 | Swagger Authorize fails | Email typed wrong | Username field = your email, or paste token from login |
@@ -312,7 +334,7 @@ stock decrease, admin status update, cancel restock. **33 tests.**
 | 4 | Pydantic, response models, status codes | `schemas.py`, `response_model=` |
 | 5 | Structure + APIRouter | `app/routers/*` |
 | 6 | Depends(), middleware, CORS, exceptions | `dependencies.py`, `main.py` |
-| 7 | MySQL + SQLAlchemy | `database.py`, `models.py` |
+| 7 | PostgreSQL (Supabase) / MySQL + SQLAlchemy | `database.py`, `models.py` |
 | 8 | Product/category CRUD | routers + transactions |
 | 9 | Auth + JWT | `auth.py`, users router |
 | 10 | Roles + security | `get_current_admin/customer` |

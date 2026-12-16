@@ -150,3 +150,14 @@ class OrderItem(Base):
     order: Mapped["Order"] = relationship(back_populates="items")
     product: Mapped["Product"] = relationship()
 
+class WhishlistItem(Base):
+    __tablename__ = "whishlist_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id"), index=True
+    )
+   
+    product: Mapped["Product"] = relationship()
+    

@@ -34,7 +34,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401  (import so tables are registered)
 from app.database import Base, engine, verify_db_connection
-from app.routers import cart, categories, orders, products, users
+from app.routers import cart, categories, orders, products, users,wishlist
 
 # Verify .env / database connection first so startup gives a clear message or error,
 # then create tables if they do not exist yet.
@@ -138,6 +138,7 @@ app.include_router(products.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
 app.include_router(orders.admin_router)
+app.include_router(wishlist.router)
 
 # Serve uploaded product images at /uploads/<filename>.
 # Express equivalent: app.use("/uploads", express.static("uploads")).

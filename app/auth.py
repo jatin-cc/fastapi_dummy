@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 import jwt  # PyJWT
 from pwdlib import PasswordHash
 
+
 # Argon2 hashing (pwdlib's recommended setup). Modern replacement for bcrypt.
 password_hash = PasswordHash.recommended()
 

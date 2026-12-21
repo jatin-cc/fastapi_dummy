@@ -1,3 +1,9 @@
+
+
+
+
+
+
 # Todo Pro API — Complete Project Blueprint & Learning Guide
 
 Yeh document ek complete **FastAPI Todo App** banane ke liye step-by-step specification aur blueprint hai. Isme saare **requirements, database models, schemas, file structure, API endpoints, implementation snippets, aur PyTest test plan** diye gaye hain taaki aap poora project khud se build kar sakein.
@@ -30,7 +36,7 @@ Yeh document ek complete **FastAPI Todo App** banane ke liye step-by-step specif
    - Protected routes par invalid/missing token ke liye `401 Unauthorized` return ho.
 2. **Todo CRUD & Ownership**
    - Logged-in user apna todo create, list, view, update (`PATCH`), aur delete kar sake.
-   - Ek user dusre user ka todo na dekh sake, na edit/delete kar sake (`403 Forbidden`).
+   - Ek user dusre user ka todo na dekh sake, na edit/delete kar sake (`403 Forbidden`).+
    - Todo delete hone par uske saare attachments DB aur disk dono se delete ho jayein.
 3. **Pagination, Search, Filtering & Sorting**
    - `GET /api/todos` me `page` (default `1`) aur `page_size` (default `10`, max `100`) ho.
